@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>speakeasy</title>
+  <meta name="description" content="speakeasy 앱과 회고 발표">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+  <style>
+    /*
+      VOICE  조용하고 담백한 디자이너 포트폴리오. 작업이 주인공.
+      IDEA   전시 도록: 작은 캡션, 큰 이미지, 넉넉한 여백
+      PICTURE 각 작업의 실제 화면
+      COLOUR/TYPE 무채색, Pretendard 한 가족, 14px 기본
+      LAYOUT 화면 폭과 방향에 따라 1·2·3열, 상세는 가로(좌우) ↔ 세로(위아래)로 전환
+    */
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f2f2f2, #111111);
+      --ink: light-dark(#111111, #ededed);
+      --muted: light-dark(#8a8a8a, #7a7a7a);
+      --thumb: light-dark(#e4e4e4, #1c1c1c);
+      --pad: clamp(16px, 3vw, 40px);
+    }
+    :root[data-theme=light] { color-scheme: light; }
+    :root[data-theme=dark] { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: var(--bg); color: var(--ink);
+      font-size: 14px; line-height: 1.6; letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    a:hover { opacity: .55; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+    .detail:focus { outline: none; }
+
+    /* ── 상단: 넓으면 가로 한 줄, 좁으면 세로로 쌓임 ── */
+    header {
+      display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px 20px; align-items: start;
+      padding: var(--pad) var(--pad) 0;
+    }
+    header .name { font-weight: 600; }
+    header .intro { color: var(--muted); white-space: pre-line; }
+    header nav { display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; }
+
+    /* ── 목록: 가로 화면은 한 줄로 나란히(넘치면 옆으로 스크롤), 세로 화면은 위아래로 ── */
+    main { padding: clamp(48px, 9vw, 120px) var(--pad) var(--pad); }
+    .list {
+      display: grid; grid-auto-flow: column; gap: 20px;
+      grid-auto-columns: max(240px, calc((100% - 40px) / 3));
+      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: 8px;
+    }
+    .list > * { scroll-snap-align: start; }
+    .item { display: block; }
+    .item:hover { opacity: 1; }
+    .item .img { aspect-ratio: 16/10; background: var(--thumb) center top / cover no-repeat; transition: filter .3s; }
+    .item:hover .img { filter: brightness(.9); }
+    .cap { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; margin-top: 12px; }
+    .cap .t { font-weight: 600; }
+    .cap .y, .cap .c { color: var(--muted); }
+    .cap .y { text-align: right; }
+    footer { padding: 120px var(--pad) var(--pad); color: var(--muted); font-size: 12px; }
+
+    /* ── 상세: 넓은 가로 화면은 좌(글)·우(이미지), 좁거나 세로 화면은 위아래 ── */
+    dialog {
+      border: 0; padding: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+      background: var(--bg); color: var(--ink); overscroll-behavior: contain;
+    }
+    dialog::backdrop { background: var(--bg); }
+    .detail {
+      display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2.4fr); gap: 48px;
+      align-items: start; padding: var(--pad);
+    }
+    .side { position: sticky; top: var(--pad); display: flex; flex-direction: column; gap: 22px; }
+    .side .back { color: var(--muted); text-align: left; padding: 0; }
+    .side .back:hover { color: var(--ink); }
+    .side h2 { font-size: 14px; font-weight: 600; }
+    .side h2 span { color: var(--muted); font-weight: 400; }
+    .side .lead { font-size: 18px; line-height: 1.45; letter-spacing: -0.02em; }
+    .side .about p + p { margin-top: 10px; }
+    .side dl { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; }
+    .side dt { color: var(--muted); }
+    .side ul { list-style: none; }
+    .side ul li { padding-left: 1.2em; text-indent: -1.2em; }
+    .side ul li::before { content: "— "; color: var(--muted); }
+    .side .links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .side .links a { border-bottom: 1px solid currentColor; white-space: nowrap; }
+    .media { display: flex; flex-direction: column; gap: 48px; }
+    .cover { aspect-ratio: 16/10; background: var(--thumb) center top / cover no-repeat; }
+    .gal-h { color: var(--muted); margin-bottom: 14px; }
+    .gal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .gal-nav { display: flex; gap: 4px; }
+    .gal-nav button { color: var(--muted); padding: 4px 10px; font-size: 16px; }
+    .gal-nav button:hover { color: var(--ink); }
+    /* 앱 화면: 가로 화면은 옆으로 한 줄, 세로 화면은 2열 */
+    .gallery {
+      display: grid; grid-auto-flow: column; grid-auto-columns: clamp(150px, 15vw, 230px); gap: 16px;
+      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: 10px;
+    }
+    .gallery > figure { scroll-snap-align: start; }
+    .gallery.wide { grid-auto-columns: clamp(280px, 34vw, 520px); }
+    .gallery.wide img { aspect-ratio: 16/10; border-radius: 6px; }
+    .gallery.slides { grid-auto-columns: clamp(280px, 34vw, 520px); }
+    .gallery.slides img { aspect-ratio: 16/9; border-radius: 4px; object-fit: contain; background: #fff; }
+    .zoom.slides img { border-radius: 4px; max-width: min(100%, 1400px); }
+    .gallery figure button { display: block; width: 100%; padding: 0; }
+    .gallery img { display: block; width: 100%; aspect-ratio: 390/844; object-fit: cover; object-position: top; background: var(--thumb); border-radius: 14px; transition: transform .25s; }
+    .gallery button:hover img { transform: translateY(-3px); }
+    .gallery figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    /* 이미지 크게 보기 */
+    .zoom { position: fixed; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--bg) 94%, transparent); padding: var(--pad); z-index: 5; }
+    .zoom.on { display: grid; }
+    .zoom figure { display: flex; flex-direction: column; align-items: center; gap: 12px; max-height: 100%; }
+    .zoom img { max-height: calc(100vh - 120px); max-width: 100%; border-radius: 18px; }
+    .zoom figcaption { color: var(--muted); text-align: center; }
+    .zoom .nav { position: fixed; top: 50%; translate: 0 -50%; font-size: 28px; padding: 16px; color: var(--muted); }
+    .zoom .nav:hover { color: var(--ink); }
+    .zoom .prev { left: 4px; } .zoom .next { right: 4px; }
+    .zoom .x { position: fixed; top: var(--pad); right: var(--pad); color: var(--muted); }
+
+    /* ── 세로 화면(휴대폰, 세로로 든 태블릿) ── */
+    @media (orientation: portrait), (max-width: 560px) {
+      .list { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); overflow: visible; gap: 48px 20px; }
+      .detail { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .side { position: static; }
+      .side .about, .side ul, .side dl { max-width: 640px; }
+      .gal-nav { display: none; }
+      .gallery { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(var(--gcols, 2), minmax(0, 1fr)); overflow: visible; gap: 28px 14px; }
+    }
+    @media (orientation: portrait) and (min-width: 700px) { :root { --cols: 2; --gcols: 3; } }
+    @media (orientation: portrait), (max-width: 560px) { .gallery.wide, .gallery.slides { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 680px) {
+      header { grid-template-columns: 1fr; }
+      header nav { justify-content: flex-start; }
+    }
+    @media (max-width: 900px) and (min-width: 681px) {
+      header { grid-template-columns: 1fr 2fr; }
+      header nav { grid-column: 1 / -1; justify-content: flex-start; }
+    }
+    /* 가로 화면이지만 폭이 좁을 때: 상세 좌우 비율만 조정 */
+    @media (orientation: landscape) and (max-width: 1000px) and (min-width: 561px) {
+      .detail { grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr); gap: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="#" class="name" id="name"></a>
+    <p class="intro" id="intro"></p>
+    <nav id="contacts"></nav>
+  </header>
+
+  <main><div class="list" id="list"></div></main>
+
+  <footer id="copy"></footer>
+
+  <dialog id="modal"></dialog>
+  <div class="zoom" id="zoom" role="dialog" aria-modal="true"></div>
+
+  <script src="projects.js"></script>
+  <script>
+  {
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const bg = (src) => src ? `background-image:url('${esc(src)}')` : "";
+    const modal = $("modal"), zoom = $("zoom");
+
+    document.title = PROFILE.name;
+    $("name").textContent = PROFILE.name;
+    $("intro").textContent = PROFILE.intro;
+    $("contacts").innerHTML = (PROFILE.contacts || []).map((c) => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.label)}</a>`).join("");
+    $("copy").textContent = `© ${new Date().getFullYear()} ${PROFILE.name}`;
+
+    $("list").innerHTML = PROJECTS.map((p) => `
+      <a class="item" href="#${esc(p.id)}">
+        <div class="img" style="${bg(p.image)}"></div>
+        <div class="cap">
+          <span class="t">${esc(p.title)}</span><span class="y">${esc(p.year)}</span>
+          <span class="c">${esc(p.subtitle || p.category)}</span>
+        </div>
+      </a>`).join("");
+
+    let current = null;
+    function render(p) {
+      const g = p.gallery || [];
+      modal.innerHTML = `
+        <div class="detail" tabindex="-1" autofocus>
+          <div class="side">
+            <button class="back" data-close>← 목록</button>
+            <h2>${esc(p.title)} <span>${esc(p.subtitle || "")}</span></h2>
+            <p class="lead">${esc(p.summary)}</p>
+            <div class="about">${(p.about || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+            ${(p.features || []).length ? `<ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+            <dl>
+              <dt>분류</dt><dd>${esc(p.category)}</dd>
+              <dt>연도</dt><dd>${esc(p.year)}</dd>
+              ${p.tools ? `<dt>도구</dt><dd>${esc(p.tools)}</dd>` : ""}
+            </dl>
+            <div class="links">
+              ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.linkLabel || "사이트 보기")} ↗</a>` : ""}
+              ${(p.extraLinks || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}
+              ${p.github ? `<a href="${esc(p.github)}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}
+            </div>
+          </div>
+          <div class="media">
+            <div class="cover" style="${bg(p.image)}"></div>
+            ${g.length ? `<section>
+              <div class="gal-top"><p class="gal-h">${esc(p.galleryTitle || "화면 구성")} · ${g.length}</p>
+                <div class="gal-nav"><button data-gs="-1" aria-label="이전 화면들">←</button><button data-gs="1" aria-label="다음 화면들">→</button></div></div>
+              <div class="gallery${p.galleryShape ? " " + esc(p.galleryShape) : ""}">${g.map((s, i) => `
+                <figure><button data-zoom="${i}" aria-label="크게 보기"><img src="${esc(s.src)}" alt="${esc(s.caption)}" loading="lazy"></button>
+                <figcaption>${esc(s.caption)}</figcaption></figure>`).join("")}
+              </div></section>` : ""}
+          </div>
+        </div>`;
+      modal.appendChild(zoom);
+    }
+
+    function route() {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const p = PROJECTS.find((x) => x.id === id);
+      closeZoom();
+      if (p) {
+        if (current !== p) { render(p); current = p; }
+        if (!modal.open) modal.showModal();
+        modal.scrollTop = 0;
+      } else if (modal.open) { current = null; modal.close(); }
+    }
+    function toList() {
+      if (location.hash) history.pushState("", "", location.pathname + location.search);
+      route();
+    }
+    modal.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]")) toList();
+      const z = e.target.closest("[data-zoom]"); if (z) openZoom(+z.dataset.zoom);
+      const gs = e.target.closest("[data-gs]");
+      if (gs) { const g = modal.querySelector(".gallery"); g.scrollBy({ left: +gs.dataset.gs * g.clientWidth * 0.8, behavior: "smooth" }); }
+    });
+    modal.addEventListener("cancel", (e) => { e.preventDefault(); if (zoom.classList.contains("on")) closeZoom(); else toList(); });
+
+    // 크게 보기
+    let zi = 0;
+    function openZoom(i) {
+      const g = current.gallery; zi = (i + g.length) % g.length; const s = g[zi];
+      zoom.innerHTML = `
+        <button class="x" data-zx>닫기 ✕</button>
+        ${g.length > 1 ? `<button class="nav prev" data-zp aria-label="이전">←</button><button class="nav next" data-zn aria-label="다음">→</button>` : ""}
+        <figure><img src="${esc(s.src)}" alt="${esc(s.caption)}"><figcaption>${esc(s.caption)} · ${zi + 1}/${g.length}</figcaption></figure>`;
+      zoom.classList.toggle("slides", current.galleryShape === "slides");
+      zoom.classList.add("on");
+    }
+    function closeZoom() { zoom.classList.remove("on"); }
+    zoom.addEventListener("click", (e) => {
+      if (e.target.closest("[data-zp]")) return openZoom(zi - 1);
+      if (e.target.closest("[data-zn]")) return openZoom(zi + 1);
+      if (e.target.closest("[data-zx]") || e.target === zoom) closeZoom();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!zoom.classList.contains("on")) return;
+      if (e.key === "ArrowLeft") openZoom(zi - 1);
+      if (e.key === "ArrowRight") openZoom(zi + 1);
+    });
+
+    window.addEventListener("hashchange", route);
+    route();
+  }
+  </script>
+</body>
+</html>
